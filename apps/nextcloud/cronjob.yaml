@@ -23,7 +23,31 @@ spec:
             runAsUser: 3000
             runAsGroup: 3002
             seccompProfile: {type: RuntimeDefault}
-
+          initContainers:
+            - name: wait-for-database
+              image: docker.io/library/nextcloud:35.0.3-apache@sha256:8b59ac6b521409e84ae084429f1cc9e4b381aa39d836ac38f7a03e9fb913fd9f
+              command: [php, -r]
+              args:
+                - |
+                  $host = getenv('POSTGRES_HOST');
+                  $start = time();
+                  while (time() - $start < 120) {
+                      $socket = @fsockopen($host, 5432, $errno, $error, 2);
+                      if ($socket) {
+                          fclose($socket);
+                          echo "Database TCP ready\n";
+                          exit(0);
+                      }
+                      sleep(2);
+                  }
+                  fwrite(STDERR, "Database TCP readiness timed out\n");
+                  exit(1);
+              env:
+                - name: POSTGRES_HOST
+                  valueFrom: {secretKeyRef: {name: nextcloud-pg-app, key: host}}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL]}
           containers:
             - name: cron
               image: docker.io/library/nextcloud:35.0.3-apache@sha256:8b59ac6b521409e84ae084429f1cc9e4b381aa39d836ac38f7a03e9fb913fd9f
