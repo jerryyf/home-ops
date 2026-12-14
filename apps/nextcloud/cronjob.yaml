@@ -23,6 +23,7 @@ spec:
             runAsUser: 3000
             runAsGroup: 3002
             seccompProfile: {type: RuntimeDefault}
+
           containers:
             - name: cron
               image: docker.io/library/nextcloud:35.0.3-apache@sha256:8b59ac6b521409e84ae084429f1cc9e4b381aa39d836ac38f7a03e9fb913fd9f
@@ -46,7 +47,14 @@ spec:
               resources:
                 requests: {cpu: 100m, memory: 256Mi}
                 limits: {cpu: "1", memory: 1Gi}
-              volumeMounts: [{name: files, mountPath: /var/www/html}]
+              volumeMounts:
+                - {name: app-root, mountPath: /var/www/html}
+                - {name: files, mountPath: /var/www/html/config, subPath: config}
+                - {name: files, mountPath: /var/www/html/data, subPath: data}
+                - {name: files, mountPath: /var/www/html/custom_apps, subPath: custom_apps}
+                - {name: files, mountPath: /var/www/html/themes, subPath: themes}
           volumes:
+            - name: app-root
+              persistentVolumeClaim: {claimName: nextcloud-app-code}
             - name: files
               persistentVolumeClaim: {claimName: nextcloud-files}

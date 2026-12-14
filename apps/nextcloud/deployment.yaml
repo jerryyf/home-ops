@@ -30,6 +30,9 @@ spec:
               chmod 750 /runtime/apache
               chmod 600 /runtime/php/redis-session.ini
               chown 3000:3002 /runtime/apache /runtime/php/redis-session.ini
+              chown 0:0 /runtime/html
+              chmod 750 /runtime/html
+              chown 3000:3002 /runtime/html
           securityContext:
             runAsUser: 0
             runAsGroup: 0
@@ -41,6 +44,16 @@ spec:
           volumeMounts:
             - {name: apache-enabled, mountPath: /runtime/apache}
             - {name: php-session, mountPath: /runtime/php}
+            - {name: app-root, mountPath: /runtime/html}
+        - name: init-persistent-dirs
+          image: docker.io/library/nextcloud:35.0.3-apache@sha256:8b59ac6b521409e84ae084429f1cc9e4b381aa39d836ac38f7a03e9fb913fd9f
+          command: [sh, -ec]
+          args: ['mkdir -p /persistent/config /persistent/data /persistent/custom_apps /persistent/themes']
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: files, mountPath: /persistent}
       containers:
         - name: nextcloud
           image: docker.io/library/nextcloud:35.0.3-apache@sha256:8b59ac6b521409e84ae084429f1cc9e4b381aa39d836ac38f7a03e9fb913fd9f
@@ -85,10 +98,16 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 5
           volumeMounts:
-            - {name: files, mountPath: /var/www/html}
+            - {name: app-root, mountPath: /var/www/html}
+            - {name: files, mountPath: /var/www/html/config, subPath: config}
+            - {name: files, mountPath: /var/www/html/data, subPath: data}
+            - {name: files, mountPath: /var/www/html/custom_apps, subPath: custom_apps}
+            - {name: files, mountPath: /var/www/html/themes, subPath: themes}
             - {name: apache-enabled, mountPath: /etc/apache2/conf-enabled}
             - {name: php-session, mountPath: /usr/local/etc/php/conf.d/redis-session.ini, subPath: redis-session.ini}
       volumes:
+        - name: app-root
+          persistentVolumeClaim: {claimName: nextcloud-app-code}
         - name: files
           persistentVolumeClaim: {claimName: nextcloud-files}
         - name: apache-enabled
