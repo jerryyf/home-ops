@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nextcloud-env
+  namespace: nextcloud
+data:
+  NEXTCLOUD_TRUSTED_DOMAINS: nextcloud.home.arpa
+  NEXTCLOUD_DATA_DIR: /var/www/html/data
+  OVERWRITEHOST: nextcloud.home.arpa
+  OVERWRITEPROTOCOL: http
+  OVERWRITECLIURL: http://nextcloud.home.arpa
+  TRUSTED_PROXIES: 10.42.0.0/16
+  REDIS_HOST: nextcloud-valkey
+  REDIS_HOST_PORT: "6379"
+  PHP_MEMORY_LIMIT: 512M
+  PHP_UPLOAD_LIMIT: 1G
+  APACHE_BODY_LIMIT: "1073741824"

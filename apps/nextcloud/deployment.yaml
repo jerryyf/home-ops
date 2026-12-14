@@ -1,0 +1,107 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nextcloud
+  namespace: nextcloud
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: nextcloud}
+  template:
+    metadata:
+      labels: {app: nextcloud}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 3000
+        runAsGroup: 3002
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: init-runtime-config
+          image: docker.io/library/nextcloud:35.0.3-apache@sha256:8b59ac6b521409e84ae084429f1cc9e4b381aa39d836ac38f7a03e9fb913fd9f
+          command: [sh, -ec]
+          args:
+            - |
+              cp -a /etc/apache2/conf-enabled/. /runtime/apache/
+              rm -f /runtime/apache/remoteip.conf
+              : > /runtime/php/redis-session.ini
+              chmod 750 /runtime/apache
+              chmod 600 /runtime/php/redis-session.ini
+              chown 3000:3002 /runtime/apache /runtime/php/redis-session.ini
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+              add: [CHOWN]
+          volumeMounts:
+            - {name: apache-enabled, mountPath: /runtime/apache}
+            - {name: php-session, mountPath: /runtime/php}
+      containers:
+        - name: nextcloud
+          image: docker.io/library/nextcloud:35.0.3-apache@sha256:8b59ac6b521409e84ae084429f1cc9e4b381aa39d836ac38f7a03e9fb913fd9f
+          ports: [{name: http, containerPort: 80}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+              add: [NET_BIND_SERVICE]
+          envFrom:
+            - configMapRef: {name: nextcloud-env}
+          env:
+            - name: POSTGRES_HOST
+              valueFrom: {secretKeyRef: {name: nextcloud-pg-app, key: host}}
+            - name: POSTGRES_DB
+              valueFrom: {secretKeyRef: {name: nextcloud-pg-app, key: dbname}}
+            - name: POSTGRES_USER
+              valueFrom: {secretKeyRef: {name: nextcloud-pg-app, key: user}}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: nextcloud-pg-app, key: password}}
+            - name: NEXTCLOUD_ADMIN_USER
+              valueFrom: {secretKeyRef: {name: nextcloud-app, key: username}}
+            - name: NEXTCLOUD_ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: nextcloud-app, key: password}}
+            - name: REDIS_HOST_PASSWORD
+              valueFrom: {secretKeyRef: {name: nextcloud-app, key: redis-password}}
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {cpu: "2", memory: 2Gi}
+          startupProbe:
+            httpGet: {path: /status.php, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 90
+          readinessProbe:
+            httpGet: {path: /status.php, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /status.php, port: http}
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          volumeMounts:
+            - {name: files, mountPath: /var/www/html}
+            - {name: apache-enabled, mountPath: /etc/apache2/conf-enabled}
+            - {name: php-session, mountPath: /usr/local/etc/php/conf.d/redis-session.ini, subPath: redis-session.ini}
+      volumes:
+        - name: files
+          persistentVolumeClaim: {claimName: nextcloud-files}
+        - name: apache-enabled
+          emptyDir: {medium: Memory}
+        - name: php-session
+          emptyDir: {medium: Memory}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nextcloud
+  namespace: nextcloud
+spec:
+  type: ClusterIP
+  selector: {app: nextcloud}
+  ports: [{name: http, port: 80, targetPort: http}]
