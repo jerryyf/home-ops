@@ -1,0 +1,29 @@
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: nextcloud
+  namespace: nextcloud
+spec:
+  selector: {istio: ingress}
+  servers:
+    - port: {number: 80, name: http, protocol: HTTP}
+      hosts: [nextcloud.home.arpa]
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: nextcloud
+  namespace: nextcloud
+spec:
+  hosts: [nextcloud.home.arpa]
+  gateways: [nextcloud]
+  http:
+    - match:
+        - uri: {exact: /.well-known/carddav}
+        - uri: {exact: /.well-known/caldav}
+      redirect: {uri: /remote.php/dav, redirectCode: 301}
+    - route:
+        - destination:
+            host: nextcloud.nextcloud.svc.cluster.local
+            port: {number: 80}
+      timeout: 3600s

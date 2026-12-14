@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nextcloud-cron
+  namespace: nextcloud
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels: {app: nextcloud-cron}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 3000
+            runAsGroup: 3002
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: cron
+              image: docker.io/library/nextcloud:35.0.3-apache@sha256:8b59ac6b521409e84ae084429f1cc9e4b381aa39d836ac38f7a03e9fb913fd9f
+              command: [php, -f, /var/www/html/cron.php]
+              envFrom:
+                - configMapRef: {name: nextcloud-env}
+              env:
+                - name: POSTGRES_HOST
+                  valueFrom: {secretKeyRef: {name: nextcloud-pg-app, key: host}}
+                - name: POSTGRES_DB
+                  valueFrom: {secretKeyRef: {name: nextcloud-pg-app, key: dbname}}
+                - name: POSTGRES_USER
+                  valueFrom: {secretKeyRef: {name: nextcloud-pg-app, key: user}}
+                - name: POSTGRES_PASSWORD
+                  valueFrom: {secretKeyRef: {name: nextcloud-pg-app, key: password}}
+                - name: REDIS_HOST_PASSWORD
+                  valueFrom: {secretKeyRef: {name: nextcloud-app, key: redis-password}}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 100m, memory: 256Mi}
+                limits: {cpu: "1", memory: 1Gi}
+              volumeMounts: [{name: files, mountPath: /var/www/html}]
+          volumes:
+            - name: files
+              persistentVolumeClaim: {claimName: nextcloud-files}
