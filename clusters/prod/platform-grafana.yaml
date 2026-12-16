@@ -19,11 +19,7 @@ spec:
       - CreateNamespace=true
       - ServerSideApply=true
   source:
-    # Istio's sample addon: Grafana with the Istio dashboards and a
-    # Prometheus datasource baked in as ConfigMaps.
-    repoURL: https://github.com/istio/istio
-    targetRevision: release-1.30
-    path: samples/addons
-    directory:
-      recurse: false
-      include: 'grafana.yaml'
+    # Pin the upstream Istio sample and Grafana's same-major image separately.
+    repoURL: https://github.com/jerryyf/home-ops.git
+    targetRevision: main
+    path: apps/grafana

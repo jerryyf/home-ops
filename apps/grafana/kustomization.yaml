@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  # Istio release-1.30 snapshot; retain its dashboards and datasource config.
+  - https://raw.githubusercontent.com/istio/istio/b8d2cbb2c749bf6b8d902294f41e6fe5fcb64248/samples/addons/grafana.yaml
+images:
+  - name: docker.io/grafana/grafana
+    newTag: 12.4.17

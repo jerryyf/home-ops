@@ -18,11 +18,13 @@ spec:
     syncOptions:
       - CreateNamespace=true
   source:
-    repoURL: https://istio-release.storage.googleapis.com/charts
-    chart: istiod
-    targetRevision: 1.30.7
+    repoURL: https://github.com/istio/istio.git
+    path: manifests/charts/istio-control/istio-discovery
+    targetRevision: 1.31.5
     helm:
       releaseName: istiod
       values: |
         global:
           platform: k3s
+          hub: docker.io/istio
+          tag: 1.31.5

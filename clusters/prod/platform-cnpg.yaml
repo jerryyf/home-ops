@@ -17,9 +17,11 @@ spec:
       enabled: true
     syncOptions:
       - CreateNamespace=true
+      # The operator's Cluster/Pooler CRDs exceed client-side annotation limits.
+      - ServerSideApply=true
   source:
     repoURL: https://cloudnative-pg.github.io/charts
     chart: cloudnative-pg
-    targetRevision: 0.29.1
+    targetRevision: 0.30.0
     helm:
       releaseName: cnpg

@@ -19,12 +19,7 @@ spec:
       - CreateNamespace=true
       - ServerSideApply=true
   source:
-    # Istio's sample addon: a single-replica Prometheus pre-configured to
-    # scrape the mesh. Keep targetRevision in step with the istiod chart
-    # version in platform-istiod.yaml.
-    repoURL: https://github.com/istio/istio
-    targetRevision: release-1.30
-    path: samples/addons
-    directory:
-      recurse: false
-      include: 'prometheus.yaml'
+    # Pin the upstream Istio sample and its container images separately.
+    repoURL: https://github.com/jerryyf/home-ops.git
+    targetRevision: main
+    path: apps/prometheus

@@ -19,4 +19,9 @@ spec:
     path: apps/jellyseerr
   - repoURL: ghcr.io/seerr-team/seerr
     chart: seerr-chart
-    targetRevision: 3.9.1
+    targetRevision: 3.11.1
+    helm:
+      values: |
+        image:
+          tag: v3.5.2
+          sha: aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2

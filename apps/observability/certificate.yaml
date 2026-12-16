@@ -30,3 +30,33 @@ spec:
   issuerRef:
     kind: ClusterIssuer
     name: home-ca-issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: grafana-ingress-tls
+  namespace: istio-ingress
+spec:
+  secretName: grafana-ingress-tls
+  dnsNames:
+  - grafana.home.arpa
+  duration: 168h
+  renewBefore: 24h
+  issuerRef:
+    kind: ClusterIssuer
+    name: home-ca-issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kiali-ingress-tls
+  namespace: istio-ingress
+spec:
+  secretName: kiali-ingress-tls
+  dnsNames:
+  - kiali.home.arpa
+  duration: 168h
+  renewBefore: 24h
+  issuerRef:
+    kind: ClusterIssuer
+    name: home-ca-issuer

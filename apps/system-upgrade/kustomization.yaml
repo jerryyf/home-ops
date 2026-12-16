@@ -1,0 +1,43 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - https://github.com/rancher/system-upgrade-controller/releases/download/v0.21.1/crd.yaml
+  - https://github.com/rancher/system-upgrade-controller/releases/download/v0.21.1/system-upgrade-controller.yaml
+  - plans.yaml
+patches:
+  - target:
+      kind: Namespace
+      name: system-upgrade
+    patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: system-upgrade
+        labels:
+          istio-injection: disabled
+          pod-security.kubernetes.io/enforce: privileged
+        annotations:
+          argocd.argoproj.io/sync-wave: "-3"
+          argocd.argoproj.io/sync-options: Prune=false
+  - target:
+      kind: CustomResourceDefinition
+      name: plans.upgrade.cattle.io
+    patch: |-
+      apiVersion: apiextensions.k8s.io/v1
+      kind: CustomResourceDefinition
+      metadata:
+        name: plans.upgrade.cattle.io
+        annotations:
+          argocd.argoproj.io/sync-wave: "-2"
+          argocd.argoproj.io/sync-options: Prune=false
+  - target:
+      kind: ConfigMap
+      name: default-controller-env
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: default-controller-env
+        namespace: system-upgrade
+      data:
+        SYSTEM_UPGRADE_JOB_KUBECTL_IMAGE: registry.k8s.io/kubectl:v1.36.7@sha256:3f2cf571aa96e47b5df0c4770aef92322e9c6542ca8c3c412a5cb6c108a24ecc

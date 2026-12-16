@@ -21,7 +21,7 @@ spec:
         protocol: HTTPS
       tls:
         mode: SIMPLE
-        credentialName: kiali-tls
+        credentialName: kiali-ingress-tls
 
 ---
 apiVersion: networking.istio.io/v1beta1
@@ -68,7 +68,7 @@ spec:
         protocol: HTTPS
       tls:
         mode: SIMPLE
-        credentialName: grafana-tls
+        credentialName: grafana-ingress-tls
 
 ---
 apiVersion: networking.istio.io/v1beta1

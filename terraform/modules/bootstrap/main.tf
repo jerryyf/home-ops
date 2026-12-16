@@ -17,7 +17,7 @@ resource "helm_release" "argocd" {
   create_namespace = true
   set = [
     {
-      name  = "params.server.insecure"
+      name  = "configs.params.server\\.insecure"
       value = "true"
     },
     {

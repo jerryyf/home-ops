@@ -15,8 +15,8 @@ spec:
       enabled: true
   source:
     repoURL: https://github.com/kubernetes-sigs/agent-sandbox.git
-    targetRevision: v1.0.8
+    targetRevision: v1.0.14
     path: k8s
     kustomize:
       images:
-        - ko://sigs.k8s.io/agent-sandbox/cmd/agent-sandbox-controller=registry.k8s.io/agent-sandbox/agent-sandbox-controller:v1.0.8
+        - ko://sigs.k8s.io/agent-sandbox/cmd/agent-sandbox-controller=registry.k8s.io/agent-sandbox/agent-sandbox-controller:v1.0.14
